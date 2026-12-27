@@ -1,0 +1,238 @@
+/* InstantAsk — Dev-First Dark Mode Base Theme (docs/design-system.md) */
+
+.root {
+    -bg-canvas: #141417;
+    -bg-surface: #1B1B1F;
+    -bg-elevated: #232329;
+    -border-subtle: #2C2C34;
+    -border-focus: #4B7BF5;
+    -text-primary: #E4E4E8;
+    -text-secondary: #9A9AA6;
+    -text-muted: #6B6B76;
+    -accent: #4B7BF5;
+    -accent-hover: #5E8AF7;
+    -danger: #E05252;
+    -warning: #D99B38;
+    -success: #3FB978;
+
+    -fx-base: -bg-surface;
+    -fx-background: -bg-canvas;
+    -fx-control-inner-background: -bg-elevated;
+    -fx-accent: -accent;
+    -fx-focus-color: -border-focus;
+    -fx-faint-focus-color: transparent;
+    -fx-text-fill: -text-primary;
+    -fx-font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    -fx-font-size: 13.5px;
+}
+
+.app-canvas {
+    -fx-background-color: -bg-canvas;
+}
+
+.surface-card {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+.elevated-panel {
+    -fx-background-color: -bg-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+
+.label {
+    -fx-text-fill: -text-primary;
+}
+
+.section-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -text-primary;
+}
+
+.body-text {
+    -fx-font-size: 13.5px;
+    -fx-text-fill: -text-primary;
+}
+
+.secondary-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-secondary;
+}
+
+.muted-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-muted;
+}
+
+.mono-text {
+    -fx-font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+    -fx-font-size: 12.5px;
+}
+
+.status-pill {
+    -fx-background-color: -bg-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 3px 10px;
+    -fx-font-size: 12px;
+    -fx-text-fill: -success;
+}
+
+.kbd-badge {
+    -fx-font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -text-primary;
+    -fx-background-color: -bg-elevated;
+    -fx-border-color: #353540;
+    -fx-border-width: 1px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-padding: 2px 6px;
+}
+
+.button,
+.toggle-button {
+    -fx-background-color: -bg-elevated;
+    -fx-text-fill: -text-primary;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+
+.button:hover,
+.toggle-button:hover {
+    -fx-background-color: #2B2B33;
+}
+
+.button:focused,
+.toggle-button:focused {
+    -fx-border-color: -border-focus;
+}
+
+.button:disabled,
+.toggle-button:disabled {
+    -fx-opacity: 0.48;
+    -fx-cursor: default;
+}
+
+.button-primary,
+.toggle-button:selected {
+    -fx-background-color: -accent;
+    -fx-text-fill: #F5F7FA;
+    -fx-border-color: -accent;
+}
+
+.button-primary:hover,
+.toggle-button:selected:hover {
+    -fx-background-color: -accent-hover;
+    -fx-border-color: -accent-hover;
+}
+
+.button-danger {
+    -fx-background-color: transparent;
+    -fx-text-fill: -danger;
+    -fx-border-color: -danger;
+}
+
+.button-danger:hover {
+    -fx-background-color: rgba(224, 82, 82, 0.14);
+}
+
+.button-ghost {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -text-secondary;
+}
+
+.button-ghost:hover {
+    -fx-background-color: -bg-elevated;
+    -fx-text-fill: -text-primary;
+}
+
+.text-field,
+.text-area,
+.password-field,
+.combo-box-base {
+    -fx-background-color: -bg-elevated;
+    -fx-text-fill: -text-primary;
+    -fx-prompt-text-fill: -text-muted;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+
+.text-field:focused,
+.text-area:focused,
+.password-field:focused,
+.combo-box-base:focused {
+    -fx-border-color: -border-focus;
+}
+
+.text-area .content {
+    -fx-background-color: -bg-elevated;
+    -fx-background-radius: 5px;
+}
+
+.separator *.line {
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #353540;
+    -fx-background-radius: 999px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #464654;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
+
+.tooltip {
+    -fx-background-color: -bg-elevated;
+    -fx-text-fill: -text-primary;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-font-size: 12px;
+    -fx-padding: 5px 8px;
+}
