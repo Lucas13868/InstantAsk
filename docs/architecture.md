@@ -146,7 +146,7 @@ Tanto a **OpenAI** quanto o **OpenRouter** (e futuramente **Ollama** / **LM Stud
 - Ordem de preferência: abaixo à direita → abaixo à esquerda → acima → lateral direita → lateral esquerda → centralizado com *clamping* dentro de `visualBounds`.
 
 ### 4.5 Segurança de Credenciais (Windows DPAPI)
-- As API Keys são armazenadas por provedor (`openai`, `openrouter`) como blobs Base64 protegidos por `Crypt32Util.cryptProtectData(...)` (Windows DPAPI, escopo do usuário logado).
+- As API Keys são armazenadas por provedor (`openai`, `openrouter`) na tabela dedicada `secrets` do SQLite como blobs Base64 protegidos por `Crypt32Util.cryptProtectData(...)` (Windows DPAPI, escopo do usuário logado).
 - Mesmo que alguém copie o diretório `%APPDATA%\InstantAsk\` para outra máquina/conta, as chaves são indecifráveis.
 - Na camada de testes unitários, `SecretStore` é injetado por interface; no Windows, testes de integração validam o round-trip real do DPAPI.
 
@@ -169,6 +169,12 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+
+CREATE TABLE secrets (
+    provider_id     TEXT PRIMARY KEY,
+    encrypted_value TEXT NOT NULL,
+    updated_at      INTEGER NOT NULL
 );
 
 CREATE TABLE profiles (

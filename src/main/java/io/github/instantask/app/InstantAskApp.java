@@ -69,14 +69,14 @@ public final class InstantAskApp extends Application {
         ptButton.setToggleGroup(languageGroup);
         ptButton.setOnAction(event -> {
             ptButton.setSelected(true);
-            i18n.setLocale(AppLocale.PT_BR);
+            changeLocale(AppLocale.PT_BR);
         });
 
         ToggleButton enButton = new ToggleButton();
         enButton.setToggleGroup(languageGroup);
         enButton.setOnAction(event -> {
             enButton.setSelected(true);
-            i18n.setLocale(AppLocale.EN);
+            changeLocale(AppLocale.EN);
         });
 
         HBox languageRow = new HBox(8, languageLabel, ptButton, enButton);
@@ -121,6 +121,18 @@ public final class InstantAskApp extends Application {
         primaryStage.show();
 
         LOGGER.info("InstantAsk shell started (locale={})", i18n.currentLocale().tag());
+    }
+
+    private void changeLocale(AppLocale locale) {
+        appContext.i18n().setLocale(locale);
+        Thread.startVirtualThread(() -> {
+            try {
+                var current = appContext.settingsRepository().load(locale);
+                appContext.settingsRepository().save(current.withLocale(locale));
+            } catch (RuntimeException e) {
+                LOGGER.warn("Failed to persist locale change to {}", locale.tag(), e);
+            }
+        });
     }
 
     @Override

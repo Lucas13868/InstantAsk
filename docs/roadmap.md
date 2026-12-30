@@ -30,7 +30,7 @@ flowchart LR
 ## Progresso das Tasks
 
 - [x] **Task 001** — Fundação do Projeto, Build Gradle, i18n e Tema Base
-- [ ] **Task 002** — Persistência Local (SQLite), Perfis, Configurações e DPAPI
+- [x] **Task 002** — Persistência Local (SQLite), Perfis, Configurações e DPAPI
 - [ ] **Task 003** — Cliente de IA com Streaming (OpenAI + OpenRouter) e Catálogo Dinâmico de Modelos
 - [ ] **Task 004** — Captura de Tela Multi-Monitor & DPI
 - [ ] **Task 005** — Hotkeys Globais, Instância Única & System Tray (Segundo Plano)
