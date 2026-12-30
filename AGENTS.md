@@ -21,6 +21,7 @@ Consulte sempre os documentos abaixo antes de planejar ou implementar qualquer a
 | `docs/tdd-guidelines.md` | Regras de SDD, ciclo Red-Green-Refactor, regras anti-trapaça e matriz de tipos de teste | Em todas as tasks, antes de planejar e escrever testes |
 | `docs/roadmap.md` | Ordem das 11 tasks SDD, dependências, escopo e critérios de conclusão | Para escolher a próxima task e conferir dependências |
 | `docs/specs/NNN-<slug>/` | `spec.md` e `plan.md` individuais de cada task | Antes e durante a implementação da task correspondente |
+| `docs/skills/test-review/SKILL.md` | Skill `test-review`: auditoria de qualidade, integridade, mocks e confiabilidade dos testes | Quando solicitado a revisar/auditar testes, caçar falsos positivos ou validar mocks |
 
 ---
 
@@ -56,6 +57,7 @@ Siga esta ordem rigorosamente em toda task:
 - **Proibido** apagar, comentar ou desabilitar testes (`@Disabled`) para fazer o build passar.
 - **Proibido** enfraquecer asserções ou hardcodar caminhos condicionais só para satisfazer testes.
 - **Obrigatório** testar caminhos de erro e casos de borda (ex.: 401/429/500, streaming interrompido, cantos/bordas de tela, DPI misto, expiração exata de histórico, preservação de favoritos).
+- **Auditoria de testes (`test-review`):** quando solicitado a revisar ou auditar a suíte de testes, leia e siga rigorosamente `docs/skills/test-review/SKILL.md` (sem editar arquivos durante a auditoria e pedindo aprovação explícita antes de aplicar correções).
 
 ### Arquitetura, Código, Banco de Dados e Segurança
 - **Separação de camadas:** `UI (JavaFX / MVVM leve) → Aplicação (application/) → Domínio/Portas (domain/) ← Infraestrutura (infrastructure/)`. Regras de negócio nunca devem depender diretamente de JavaFX ou JNA/Win32.
