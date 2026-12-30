@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -64,5 +65,31 @@ class WindowsDpapiIntegrationTest {
 
         assertThatThrownBy(() -> protector.unprotect(garbage))
                 .isInstanceOf(SecretStoreException.class);
+    }
+
+    @Test
+    void failsCleanlyThroughSecretStoreWhenStoredBase64ContainsCorruptedDpapiBlob() {
+        WindowsDpapiDataProtector protector = new WindowsDpapiDataProtector();
+        String corruptedBase64 = Base64.getEncoder()
+                .encodeToString("corrupted-dpapi-payload".getBytes(StandardCharsets.UTF_8));
+
+        try (SqliteDatabase db = SqliteDatabase.openInMemory(FIXED_CLOCK)) {
+            db.execute(conn -> {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO secrets (provider_id, encrypted_value, updated_at) VALUES (?, ?, ?)")) {
+                    ps.setString(1, ProviderId.OPENAI.id());
+                    ps.setString(2, corruptedBase64);
+                    ps.setLong(3, FIXED_CLOCK.millis());
+                    ps.executeUpdate();
+                }
+                return null;
+            });
+
+            DpapiSecretStore store = new DpapiSecretStore(db, protector, FIXED_CLOCK);
+            assertThat(store.hasApiKey(ProviderId.OPENAI)).isTrue();
+            assertThatThrownBy(() -> store.getApiKey(ProviderId.OPENAI))
+                    .isInstanceOf(SecretStoreException.class)
+                    .hasMessageNotContaining(corruptedBase64);
+        }
     }
 }

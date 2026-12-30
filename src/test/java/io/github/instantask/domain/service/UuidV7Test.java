@@ -6,11 +6,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
@@ -123,5 +130,45 @@ class UuidV7Test {
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new UuidV7Generator(Clock.systemUTC(), null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void remainsThreadSafeAndGeneratesUniqueValidUuidsUnderConcurrentFixedClockCalls() throws Exception {
+        Clock fixedClock = Clock.fixed(Instant.ofEpochMilli(1_767_052_800_000L), ZoneOffset.UTC);
+        UuidV7Generator generator = new UuidV7Generator(fixedClock);
+
+        int threads = 8;
+        int perThread = 1_000;
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+            List<Future<List<UUID>>> futures = new ArrayList<>(threads);
+            for (int t = 0; t < threads; t++) {
+                Callable<List<UUID>> task = () -> {
+                    ready.countDown();
+                    start.await();
+                    List<UUID> batch = new ArrayList<>(perThread);
+                    for (int i = 0; i < perThread; i++) {
+                        batch.add(generator.next());
+                    }
+                    return batch;
+                };
+                futures.add(executor.submit(task));
+            }
+
+            ready.await();
+            start.countDown();
+
+            Set<UUID> all = new HashSet<>(threads * perThread);
+            for (Future<List<UUID>> future : futures) {
+                for (UUID uuid : future.get()) {
+                    assertThat(uuid.version()).isEqualTo(7);
+                    assertThat(uuid.variant()).isEqualTo(2);
+                    assertThat(all.add(uuid)).as("Concurrent UUID must be unique").isTrue();
+                }
+            }
+            assertThat(all).hasSize(threads * perThread);
+        }
     }
 }

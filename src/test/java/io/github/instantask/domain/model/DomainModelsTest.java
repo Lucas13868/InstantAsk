@@ -59,6 +59,14 @@ class DomainModelsTest {
         assertThat(profile.color()).isEqualTo("#2AA198");
         assertThat(profile.personality()).isEmpty();
         assertThat(profile.instruction()).isEqualTo("Translate to Portuguese.");
+
+        // Exact inclusive length boundaries must be accepted (no off-by-one)
+        String maxName = "N".repeat(ProfileDraft.MAX_NAME_LENGTH);
+        String maxText = "T".repeat(ProfileDraft.MAX_TEXT_LENGTH);
+        ProfileDraft maxDraft = new ProfileDraft(maxName, ProfileIcon.BOOK, "#000000", maxText, maxText);
+        assertThat(maxDraft.name()).hasSize(80);
+        assertThat(maxDraft.personality()).hasSize(4000);
+        assertThat(maxDraft.instruction()).hasSize(4000);
     }
 
     @Test
@@ -66,15 +74,27 @@ class DomainModelsTest {
         Instant now = Instant.parse("2026-01-01T12:00:00Z");
         UUID id = UUID.fromString("019415a0-1234-7abc-8def-0123456789ab");
 
+        assertThatThrownBy(() -> new ProfileDraft(null, ProfileIcon.BOOK, "#4B7BF5", "", "Instruction"))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ProfileDraft("  ", ProfileIcon.BOOK, "#4B7BF5", "", "Instruction"))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ProfileDraft("A".repeat(81), ProfileIcon.BOOK, "#4B7BF5", "", "Instruction"))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ProfileDraft("Name", null, "#4B7BF5", "", "Instruction"))
                 .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, null, "", "Instruction"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "", "", "Instruction"))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "4B7BF5", "", "Instruction"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "#FFF", "", "Instruction"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "#11223344", "", "Instruction"))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "#GGGGGG", "", "Instruction"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "#4B7BF5", "", null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ProfileDraft("Name", ProfileIcon.BOOK, "#4B7BF5", "", "   "))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -125,17 +145,40 @@ class DomainModelsTest {
         assertThat(clearedModel.modelFor(ProviderId.OPENROUTER)).isEmpty();
         assertThat(clearedModel.modelFor(ProviderId.OPENAI)).contains("gpt-4o-mini");
 
-        // Defensive immutability of modelsByProvider map
+        // Defensive immutability of modelsByProvider map (both external mutation and returned map)
         Map<ProviderId, String> mutable = new HashMap<>();
-        mutable.put(ProviderId.OPENAI, "gpt-4.1");
+        mutable.put(ProviderId.OPENAI, "  gpt-4.1  ");
+        mutable.put(ProviderId.OPENROUTER, "   ");
         AppSettings immutableCheck = new AppSettings(
                 ProviderId.OPENAI, mutable, null, AppLocale.EN,
-                "Ctrl+Shift+A", "Alt+Q", WheelMode.HOLD_AND_RELEASE,
-                true, 30, true, false);
+                "  Ctrl+Shift+A  ", "  Alt+Q  ", WheelMode.HOLD_AND_RELEASE,
+                true, 1, true, false);
         mutable.put(ProviderId.OPENROUTER, "mutated");
+        assertThat(immutableCheck.modelFor(ProviderId.OPENAI)).contains("gpt-4.1");
         assertThat(immutableCheck.modelFor(ProviderId.OPENROUTER)).isEmpty();
+        assertThat(immutableCheck.captureHotkey()).isEqualTo("Ctrl+Shift+A");
+        assertThat(immutableCheck.wheelHotkey()).isEqualTo("Alt+Q");
+        assertThat(immutableCheck.historyRetentionDays()).isEqualTo(1);
+        assertThatThrownBy(() -> immutableCheck.modelsByProvider().put(ProviderId.OPENROUTER, "x"))
+                .isInstanceOf(UnsupportedOperationException.class);
 
-        // Retention bounds & blank hotkeys
+        // Inclusive upper bound for retention days
+        AppSettings maxRetention = new AppSettings(
+                ProviderId.OPENAI, Map.of(), null, AppLocale.EN,
+                "Ctrl+Shift+A", "Alt+Q", WheelMode.HOLD_AND_RELEASE,
+                true, 365, true, false);
+        assertThat(maxRetention.historyRetentionDays()).isEqualTo(365);
+
+        // Null key in modelsByProvider rejected
+        Map<ProviderId, String> nullKeyMap = new HashMap<>();
+        nullKeyMap.put(null, "gpt-4o");
+        assertThatThrownBy(() -> new AppSettings(
+                ProviderId.OPENAI, nullKeyMap, null, AppLocale.EN,
+                "Ctrl+Shift+A", "Alt+Q", WheelMode.HOLD_AND_RELEASE,
+                true, 14, true, false))
+                .isInstanceOf(NullPointerException.class);
+
+        // Retention bounds & blank/null hotkeys
         assertThatThrownBy(() -> new AppSettings(
                 ProviderId.OPENAI, Map.of(), null, AppLocale.EN,
                 "Ctrl+Shift+A", "Alt+Q", WheelMode.HOLD_AND_RELEASE,
@@ -149,6 +192,16 @@ class DomainModelsTest {
         assertThatThrownBy(() -> new AppSettings(
                 ProviderId.OPENAI, Map.of(), null, AppLocale.EN,
                 "  ", "Alt+Q", WheelMode.HOLD_AND_RELEASE,
+                true, 14, true, false))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AppSettings(
+                ProviderId.OPENAI, Map.of(), null, AppLocale.EN,
+                "Ctrl+Shift+A", "   ", WheelMode.HOLD_AND_RELEASE,
+                true, 14, true, false))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AppSettings(
+                ProviderId.OPENAI, Map.of(), null, AppLocale.EN,
+                null, "Alt+Q", WheelMode.HOLD_AND_RELEASE,
                 true, 14, true, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }

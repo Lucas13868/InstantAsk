@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.instantask.domain.model.AppLocale;
+import io.github.instantask.domain.model.AppSettings;
 import io.github.instantask.domain.model.Profile;
 import io.github.instantask.domain.model.ProfileDraft;
 import io.github.instantask.domain.model.ProfileIcon;
@@ -13,11 +14,14 @@ import io.github.instantask.infrastructure.persistence.SqliteProfileRepository;
 import io.github.instantask.infrastructure.persistence.SqliteSettingsRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class ProfileServiceTest {
@@ -83,11 +87,29 @@ class ProfileServiceTest {
 
     @Test
     void supportsCrudReorderingAndAutoSelectsFirstCreatedProfileWhenNoneActive() {
-        try (SqliteDatabase db = SqliteDatabase.openInMemory(FIXED_CLOCK)) {
+        AtomicReference<Instant> currentInstant = new AtomicReference<>(T0);
+        Clock mutableClock = new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return currentInstant.get();
+            }
+        };
+
+        try (SqliteDatabase db = SqliteDatabase.openInMemory(mutableClock)) {
             SqliteProfileRepository profileRepo = new SqliteProfileRepository(db);
             SqliteSettingsRepository settingsRepo = new SqliteSettingsRepository(db);
             ProfileService service = new ProfileService(
-                    profileRepo, settingsRepo, new UuidV7Generator(FIXED_CLOCK), FIXED_CLOCK);
+                    profileRepo, settingsRepo, new UuidV7Generator(mutableClock), mutableClock);
 
             Profile first = service.createProfile(
                     new ProfileDraft("First", ProfileIcon.CODE, "#3FB978", "", "Inst 1"), AppLocale.EN);
@@ -104,24 +126,34 @@ class ProfileServiceTest {
             assertThat(service.getActiveProfile(AppLocale.EN)).contains(second);
 
             // Unknown active profile rejected
-            UUID unknownId = new UuidV7Generator(FIXED_CLOCK).next();
+            UUID unknownId = new UuidV7Generator(mutableClock).next();
             assertThatThrownBy(() -> service.setActiveProfile(unknownId, AppLocale.EN))
                     .isInstanceOf(IllegalArgumentException.class);
 
-            // Update profile preserves id, sortOrder, createdAt
+            // Advance clock before update to verify createdAt is preserved and updatedAt advances
+            Instant t1 = T0.plusSeconds(60);
+            currentInstant.set(t1);
             Profile updated = service.updateProfile(
                     first.id(),
                     new ProfileDraft("First Renamed", ProfileIcon.EYE, "#D99B38", "New Sys", "New Inst"));
             assertThat(updated.id()).isEqualTo(first.id());
             assertThat(updated.sortOrder()).isEqualTo(first.sortOrder());
-            assertThat(updated.createdAt()).isEqualTo(first.createdAt());
+            assertThat(updated.createdAt()).isEqualTo(T0);
+            assertThat(updated.updatedAt()).isEqualTo(t1);
             assertThat(updated.name()).isEqualTo("First Renamed");
+            assertThat(updated.icon()).isEqualTo(ProfileIcon.EYE);
+            assertThat(updated.color()).isEqualTo("#D99B38");
+            assertThat(updated.personality()).isEqualTo("New Sys");
+            assertThat(updated.instruction()).isEqualTo("New Inst");
+
+            // Reload from SQLite to confirm persistence of all updated fields
+            assertThat(service.findById(first.id())).contains(updated);
 
             assertThatThrownBy(() -> service.updateProfile(
                     unknownId, new ProfileDraft("X", ProfileIcon.BOOK, "#4B7BF5", "", "Y")))
                     .isInstanceOf(IllegalArgumentException.class);
 
-            // Reorder valid and invalid
+            // Reorder valid and invalid (wrong size, unknown id, duplicate ids, null element)
             service.reorderProfiles(List.of(second.id(), first.id()));
             assertThat(service.listProfiles())
                     .extracting(Profile::id)
@@ -131,6 +163,45 @@ class ProfileServiceTest {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> service.reorderProfiles(List.of(second.id(), unknownId)))
                     .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.reorderProfiles(List.of(second.id(), second.id())))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.reorderProfiles(Arrays.asList(second.id(), null)))
+                    .isInstanceOf(NullPointerException.class);
+
+            // Failed reorders must leave persisted order unchanged
+            assertThat(service.listProfiles())
+                    .extracting(Profile::id)
+                    .containsExactly(second.id(), first.id());
+        }
+    }
+
+    @Test
+    void recoversFromDanglingActiveProfileIdAndSkipsSeedWhenProfilesAlreadyExist() {
+        try (SqliteDatabase db = SqliteDatabase.openInMemory(FIXED_CLOCK)) {
+            SqliteProfileRepository profileRepo = new SqliteProfileRepository(db);
+            SqliteSettingsRepository settingsRepo = new SqliteSettingsRepository(db);
+            UuidV7Generator uuidGen = new UuidV7Generator(FIXED_CLOCK);
+            ProfileService service = new ProfileService(profileRepo, settingsRepo, uuidGen, FIXED_CLOCK);
+
+            // Point settings to a dangling profile UUID that does not exist in DB
+            UUID danglingId = uuidGen.next();
+            settingsRepo.save(AppSettings.defaults(AppLocale.EN).withActiveProfileId(danglingId));
+            assertThat(service.getActiveProfile(AppLocale.EN)).isEmpty();
+
+            // Creating a profile must auto-select it when activeProfileId is dangling
+            Profile created = service.createProfile(
+                    new ProfileDraft("Recovered", ProfileIcon.CODE, "#3FB978", "", "Inst"), AppLocale.EN);
+            assertThat(service.getActiveProfile(AppLocale.EN)).contains(created);
+
+            // If profiles already exist before seed flag is written, seed must skip supplier and mark initialized
+            AtomicInteger supplierCalls = new AtomicInteger();
+            service.seedDefaultsIfFirstRun(AppLocale.EN, () -> {
+                supplierCalls.incrementAndGet();
+                return sampleDefaultDrafts();
+            });
+            assertThat(supplierCalls.get()).isZero();
+            assertThat(service.listProfiles()).containsExactly(created);
+            assertThat(settingsRepo.findRaw(ProfileService.SEED_INITIALIZED_KEY)).contains("true");
         }
     }
 

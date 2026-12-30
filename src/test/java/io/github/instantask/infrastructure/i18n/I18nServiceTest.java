@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 class I18nServiceTest {
 
@@ -27,6 +29,7 @@ class I18nServiceTest {
     }
 
     @Test
+    @ResourceLock(Resources.LOCALE)
     void doesNotLeakHostDefaultLocaleWhenResolvingBundles() {
         Locale originalDefault = Locale.getDefault();
         try {
@@ -51,6 +54,12 @@ class I18nServiceTest {
                 .isEqualTo("Olá, Ana! Você tem 3 perfis.");
         assertThat(enService.get("greeting.user", "Ana", 3))
                 .isEqualTo("Hello, Ana! You have 3 profiles.");
+
+        // Locale-specific number formatting (1.500 vs 1,500) and escaped apostrophes
+        assertThat(ptService.get("greeting.apostrophe", "Ana", 1_500))
+                .isEqualTo("Não esqueça d'água para Ana (1.500 itens).");
+        assertThat(enService.get("greeting.apostrophe", "Ana", 1_500))
+                .isEqualTo("Don't forget Ana (1,500 items).");
     }
 
     @Test
@@ -82,6 +91,10 @@ class I18nServiceTest {
     void rejectsNullOrBlankKeysAndNullLocales() {
         assertThatThrownBy(() -> new I18nService(null))
                 .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new I18nService("   ", AppLocale.EN))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new I18nService("i18n-test/missing_bundle", AppLocale.EN))
+                .isInstanceOf(IllegalStateException.class);
 
         I18nService service = new I18nService(TEST_BUNDLE, AppLocale.EN);
 
@@ -94,6 +107,8 @@ class I18nServiceTest {
         assertThatThrownBy(() -> service.setLocale(null))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> service.addLocaleChangeListener(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> service.keysFor(null))
                 .isInstanceOf(NullPointerException.class);
 
         assertThat(service.hasKey(null)).isFalse();
