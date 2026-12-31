@@ -21,7 +21,7 @@ Consulte sempre os documentos abaixo antes de planejar ou implementar qualquer a
 | `docs/tdd-guidelines.md` | Regras de SDD, ciclo Red-Green-Refactor, regras anti-trapaça e matriz de tipos de teste | Em todas as tasks, antes de planejar e escrever testes |
 | `docs/roadmap.md` | Ordem das 11 tasks SDD, dependências, escopo e critérios de conclusão | Para escolher a próxima task e conferir dependências |
 | `docs/specs/NNN-<slug>/` | `spec.md` e `plan.md` individuais de cada task | Antes e durante a implementação da task correspondente |
-| `docs/skills/test-review/SKILL.md` | Skill `test-review`: auditoria de qualidade, integridade, mocks e confiabilidade dos testes | Quando solicitado a revisar/auditar testes, caçar falsos positivos ou validar mocks |
+| `docs/skills/test-review/SKILL.md` | Skill `test-review`: auditoria de qualidade, integridade, mocks e confiabilidade dos testes | Obrigatoriamente após criar/alterar testes (revisão rápida no Red e auditoria completa pós-Green) e quando solicitado a auditar a suíte |
 
 ---
 
@@ -36,8 +36,10 @@ Siga esta ordem rigorosamente em toda task:
 2. **Especificação e Plano (`docs/specs/NNN-<slug>/`):**
    - Crie `spec.md` (escopo, contratos, estados, edge cases, critérios de aceite) e `plan.md` (passos TDD e tipo de teste por requisito).
    - Só inicie o código de produção após a especificação e o plano estarem claros/alinhados.
-3. **Implementação em TDD Rigoroso:**
-   - Siga **Red → Green → Refactor** para cada comportamento da `spec.md`.
+3. **Implementação em TDD Rigoroso (com `test-review` integrado):**
+   - Siga **Red → Green → Refactor** para cada comportamento da `spec.md`, ativando obrigatoriamente `docs/skills/test-review/SKILL.md` em dois checkpoints (foco profundo nos testes recém-criados/alterados + checagem de fronteiras/contratos com os testes existentes):
+     - **Checkpoint Red (revisão rápida):** logo após escrever os testes e confirmar a falha esperada, audite asserções, bordas, mocks e fronteiras, aplicando ajustes antes de escrever o código de produção.
+     - **Checkpoint Pós-Green/Refactor (auditoria completa):** após o código passar e refatorar, audite os testes frente ao código de produção real e às dependências, aplique os ajustes encontrados e reexecute a suíte.
    - Use o tipo de teste correto por camada conforme `docs/tdd-guidelines.md`:
      - Domínio, geometria, posicionamento, filtros e regras puras → **Unitário puro** (sem I/O, rede ou JavaFX).
      - Cliente HTTP OpenAI/OpenRouter e streaming SSE → **Integração HTTP local** (servidor mock local; nunca chamar a internet).
@@ -57,7 +59,7 @@ Siga esta ordem rigorosamente em toda task:
 - **Proibido** apagar, comentar ou desabilitar testes (`@Disabled`) para fazer o build passar.
 - **Proibido** enfraquecer asserções ou hardcodar caminhos condicionais só para satisfazer testes.
 - **Obrigatório** testar caminhos de erro e casos de borda (ex.: 401/429/500, streaming interrompido, cantos/bordas de tela, DPI misto, expiração exata de histórico, preservação de favoritos).
-- **Auditoria de testes (`test-review`):** quando solicitado a revisar ou auditar a suíte de testes, leia e siga rigorosamente `docs/skills/test-review/SKILL.md` (sem editar arquivos durante a auditoria e pedindo aprovação explícita antes de aplicar correções).
+- **Auditoria de testes (`test-review`):** siga rigorosamente `docs/skills/test-review/SKILL.md` em modo duplo — **automaticamente** durante o TDD (revisão rápida na fase Red e auditoria completa pós-Green, com foco profundo nos testes novos/alterados + fronteiras com os existentes, aplicando ajustes e revalidando a suíte em seguida) e **em modo somente-leitura** quando o usuário solicitar uma auditoria avulsa (sem editar arquivos durante a auditoria e pedindo aprovação explícita antes de aplicar correções).
 
 ### Arquitetura, Código, Banco de Dados e Segurança
 - **Separação de camadas:** `UI (JavaFX / MVVM leve) → Aplicação (application/) → Domínio/Portas (domain/) ← Infraestrutura (infrastructure/)`. Regras de negócio nunca devem depender diretamente de JavaFX ou JNA/Win32.

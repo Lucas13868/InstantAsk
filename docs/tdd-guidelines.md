@@ -25,10 +25,10 @@ Cada task do [roadmap.md](./roadmap.md) possui sua própria pasta em `docs/specs
 
 ## 2. Regras Inegociáveis de TDD
 
-### 2.1 Ciclo Red → Green → Refactor
-1. **RED:** Escrever primeiro o teste que especifica o comportamento esperado a partir da `spec.md`. Executar o teste e **confirmar que ele falha pelo motivo certo** (não por erro de compilação acidental depois de criado o esqueleto da assinatura).
+### 2.1 Ciclo Red → Green → Refactor (com `test-review`)
+1. **RED (+ Revisão Rápida `test-review`):** Escrever primeiro o teste que especifica o comportamento esperado a partir da `spec.md`. Executar o teste e **confirmar que ele falha pelo motivo certo** (não por erro de compilação acidental depois de criado o esqueleto da assinatura). Em seguida, aplicar o **Checkpoint 1** de `docs/skills/test-review/SKILL.md` (foco profundo nos testes recém-criados/alterados + fronteiras com testes existentes) e ajustar imediatamente qualquer fragilidade antes de implementar.
 2. **GREEN:** Escrever o mínimo de código de produção limpo necessário para fazer o teste passar.
-3. **REFACTOR:** Melhorar clareza, coesão e nomes mantendo **toda a suíte verde**.
+3. **REFACTOR (+ Auditoria Completa `test-review`):** Melhorar clareza, coesão e nomes mantendo **toda a suíte verde**. Em seguida, executar o **Checkpoint 2** de `docs/skills/test-review/SKILL.md` (auditoria completa dos testes novos/alterados e fronteiras com os existentes frente ao código de produção real e às bibliotecas instaladas), corrigindo diretamente os achados e revalidando a suíte.
 
 ### 2.2 Integridade dos Testes (Anti-Trapaça)
 - **Proibido excluir ou desabilitar testes (`@Disabled`)** para fazer o build passar. Se um requisito mudar formalmente, a `spec.md` deve ser atualizada primeiro e o ajuste no teste deve ser explicitamente justificado.
@@ -56,7 +56,7 @@ Cada task do [roadmap.md](./roadmap.md) possui sua própria pasta em `docs/specs
 
 Uma task só é considerada **concluída** quando:
 1. Todos os requisitos e casos de borda descritos em `docs/specs/NNN-<slug>/spec.md` estão implementados.
-2. Todos os testes unitários e de integração previstos no `plan.md` foram escritos seguindo Red-Green-Refactor e passam com `./gradlew check`.
+2. Todos os testes unitários e de integração previstos no `plan.md` foram escritos seguindo Red-Green-Refactor, auditados via `test-review` (Checkpoints Red e Pós-Green com ajustes aplicados) e passam com `./gradlew check`.
 3. Nenhum teste pré-existente de tasks anteriores foi quebrado, removido ou enfraquecido.
 4. Nenhuma API Key ou dado sensível aparece em logs ou arquivos em texto puro.
 5. Strings visíveis ao usuário estão externalizadas em `messages_pt_BR.properties` e `messages_en.properties`.
