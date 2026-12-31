@@ -19,6 +19,7 @@ repositories {
 val javafxVersion = "21.0.6"
 val sqliteJdbcVersion = "3.49.1.0"
 val jnaVersion = "5.17.0"
+val jacksonVersion = "2.18.2"
 val slf4jVersion = "2.0.16"
 val logbackVersion = "1.5.16"
 val junitVersion = "5.11.4"
@@ -43,6 +44,7 @@ dependencies {
     implementation("org.xerial:sqlite-jdbc:$sqliteJdbcVersion")
     implementation("net.java.dev.jna:jna:$jnaVersion")
     implementation("net.java.dev.jna:jna-platform:$jnaVersion")
+    implementation("com.fasterxml.jackson.core:jackson-databind:$jacksonVersion")
 
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
     runtimeOnly("ch.qos.logback:logback-classic:$logbackVersion")

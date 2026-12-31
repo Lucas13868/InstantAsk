@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.instantask.domain.model.AppLocale;
+import io.github.instantask.domain.port.AiProviderException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -157,6 +158,12 @@ class I18nServiceTest {
             assertThat(enService.get(key))
                     .as("EN value for key '%s'", key)
                     .isNotBlank();
+        }
+
+        for (AiProviderException.ErrorCode errorCode : AiProviderException.ErrorCode.values()) {
+            String key = new AiProviderException(errorCode, 0, null).i18nKey();
+            assertThat(ptKeys).as("PT-BR missing AI error key '%s'", key).contains(key);
+            assertThat(enKeys).as("EN missing AI error key '%s'", key).contains(key);
         }
     }
 }

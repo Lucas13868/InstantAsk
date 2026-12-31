@@ -8,6 +8,7 @@ import io.github.instantask.domain.model.AppLocale;
 import io.github.instantask.domain.model.AppSettings;
 import io.github.instantask.domain.model.Profile;
 import io.github.instantask.domain.model.ProviderId;
+import io.github.instantask.domain.port.AiProviderException;
 import io.github.instantask.domain.port.PersistenceException;
 import io.github.instantask.domain.port.UiDispatcher;
 import io.github.instantask.ui.theme.FxUiDispatcher;
@@ -16,6 +17,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -41,6 +44,19 @@ class AppContextTest {
             assertThat(firstRun.secretStore()).isNotNull();
             assertThat(firstRun.secretStore().hasApiKey(ProviderId.OPENAI)).isFalse();
             assertThat(firstRun.profileService()).isNotNull();
+            assertThat(firstRun.aiProviders()).containsOnlyKeys(ProviderId.OPENAI, ProviderId.OPENROUTER);
+            assertThat(firstRun.aiProvider(ProviderId.OPENAI).id()).isEqualTo(ProviderId.OPENAI);
+            assertThat(firstRun.aiProvider(ProviderId.OPENAI).requiresApiKeyForModelList()).isTrue();
+            assertThat(firstRun.aiProvider(ProviderId.OPENROUTER).id()).isEqualTo(ProviderId.OPENROUTER);
+            assertThat(firstRun.aiProvider(ProviderId.OPENROUTER).requiresApiKeyForModelList()).isFalse();
+            assertThat(firstRun.modelCatalogService()).isNotNull();
+            assertThatThrownBy(() -> firstRun.modelCatalogService()
+                    .getModels(ProviderId.OPENAI).get(2, TimeUnit.SECONDS))
+                    .isInstanceOf(ExecutionException.class)
+                    .cause()
+                    .isInstanceOf(AiProviderException.class)
+                    .extracting(e -> ((AiProviderException) e).errorCode())
+                    .isEqualTo(AiProviderException.ErrorCode.MISSING_API_KEY);
 
             List<Profile> seeded = firstRun.profileService().listProfiles();
             assertThat(seeded).extracting(Profile::name)

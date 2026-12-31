@@ -31,7 +31,7 @@ flowchart LR
 
 - [x] **Task 001** — Fundação do Projeto, Build Gradle, i18n e Tema Base
 - [x] **Task 002** — Persistência Local (SQLite), Perfis, Configurações e DPAPI
-- [ ] **Task 003** — Cliente de IA com Streaming (OpenAI + OpenRouter) e Catálogo Dinâmico de Modelos
+- [x] **Task 003** — Cliente de IA com Streaming (OpenAI + OpenRouter) e Catálogo Dinâmico de Modelos
 - [ ] **Task 004** — Captura de Tela Multi-Monitor & DPI
 - [ ] **Task 005** — Hotkeys Globais, Instância Única & System Tray (Segundo Plano)
 - [ ] **Task 006** — Motor de Conversa por Balão & Renderizador Markdown JavaFX
