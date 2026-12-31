@@ -66,10 +66,26 @@ Guia objetivo de design, estilo e organização para manter o código Java 21 + 
 ## 5. Legibilidade, Nomenclatura e Git
 
 - **Idioma no código:**
-  - **100% inglês** para pacotes, classes, métodos, variáveis, exceções, comentários técnicos e mensagens de commit (padrão open-source no GitHub).
+  - **100% inglês** para pacotes, classes, métodos, variáveis, exceções e comentários técnicos (padrão open-source no GitHub).
   - **100% externalizado em i18n** (`messages_pt_BR.properties` e `messages_en.properties`) para qualquer texto visível ao usuário.
+  - **Mensagens de commit:** prefixo Conventional Commits (`<type>(<scope>)`) em inglês, com **resumo e corpo em português**.
 - **Coesão e tamanho:**
   - Uma responsabilidade clara por classe/método; prefira nomes autoexplicativos e extração de métodos privados bem nomeados em vez de blocos longos ou comentários que repetem o óbvio.
   - Comentários devem explicar o **"porquê"** (decisões sutis de Win32, DPI, clamping, concorrência), não o "o quê".
-- **Conventional Commits:**
-  - Use prefixos padronizados nas mensagens de commit: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`.
+- **Git, Branches e Conventional Commits:**
+  - **1 branch por task:** ao iniciar uma task SDD, criar uma branch a partir da `main` no formato `feat/task-NNN-<slug>` (ex.: `feat/task-001-project-foundation`; para bugfixes avulsos pós-v1 usar `fix/<slug>`).
+  - **Formato das mensagens (Conventional Commits 1.0, resumo e corpo em português):**
+    ```text
+    <type>(<scope>): <resumo curto no imperativo em português>
+
+    [corpo opcional em português explicando o PORQUÊ, não o QUÊ]
+    ```
+    - Tipos e escopos em inglês; resumo e corpo em **português**, modo imperativo (`adicionar`, `implementar`, `corrigir`, `extrair`), minúsculo após `:`, sem ponto final, máximo ~72 caracteres.
+    - Referenciar tasks como `task NNN` (nunca `#NNN`, para não conflitar com Issues/PRs do GitHub).
+    - **Tipos:** `feat`, `fix`, `test`, `refactor`, `docs`, `build`, `ci`, `chore`.
+    - **Escopos padrão:** `planning`, `spec`, `roadmap`, `build`, `i18n`, `persistence`, `dpapi`, `ai`, `capture`, `hotkey`, `tray`, `markdown`, `bubble`, `wheel`, `history`, `settings`, `packaging`, `ci`.
+  - **Cadência de commits (marcos verdes atômicos):**
+    1. **Spec aprovada:** `docs(spec): adicionar spec e plan da task NNN ...` antes de escrever código de produção.
+    2. **A cada sub-bloco coeso em Green + Refactor + `test-review`:** `feat(<scope>): ...` (ou `refactor`/`test`/`fix`) contendo código + testes verdes daquele marco. **Nunca commitar na fase Red nem código quebrado.**
+    3. **Task concluída (após `.\gradlew.bat check` verde):** marcar `[x]` em `docs/roadmap.md` e finalizar com `docs(roadmap): marcar task NNN como concluída`.
+  - **Automação segura pelo agente:** o agente executa `git commit` localmente nos marcos verdes da branch da task, mas **nunca** executa `git push` nem merge automático na `main` sem autorização explícita do usuário.

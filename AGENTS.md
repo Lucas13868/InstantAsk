@@ -29,27 +29,30 @@ Consulte sempre os documentos abaixo antes de planejar ou implementar qualquer a
 
 Siga esta ordem rigorosamente em toda task:
 
-1. **Leitura e Análise de Pontas Soltas (ANTES de criar `spec.md` e `plan.md`):**
+1. **Branch da Task, Leitura e Análise de Pontas Soltas (ANTES de criar `spec.md` e `plan.md`):**
+   - Crie uma branch própria para a task a partir da `main` no formato `feat/task-NNN-<slug>` (se ainda não estiver nela), verificando antes que o repositório está limpo.
    - Leia os documentos relevantes em `docs/` e o estado atual do código/specs anteriores.
    - Analise criticamente a task proposta para confirmar se todos os requisitos, contratos, casos de borda e comportamentos estão claros.
    - **Se houver qualquer dúvida, ambiguidade ou ponta solta, faça perguntas objetivas ao usuário e aguarde a resposta antes de redigir `spec.md` e `plan.md`.** Não faça suposições silenciosas que possam gerar retrabalho.
 2. **Especificação e Plano (`docs/specs/NNN-<slug>/`):**
    - Crie `spec.md` (escopo, contratos, estados, edge cases, critérios de aceite) e `plan.md` (passos TDD e tipo de teste por requisito).
-   - Só inicie o código de produção após a especificação e o plano estarem claros/alinhados.
+   - Só inicie o código de produção após a especificação e o plano estarem claros/alinhados; uma vez aprovados, faça commit local (`docs(spec): adicionar spec e plan da task NNN ...`).
 3. **Implementação em TDD Rigoroso (com `test-review` integrado):**
    - Siga **Red → Green → Refactor** para cada comportamento da `spec.md`, ativando obrigatoriamente `docs/skills/test-review/SKILL.md` em dois checkpoints (foco profundo nos testes recém-criados/alterados + checagem de fronteiras/contratos com os testes existentes):
      - **Checkpoint Red (revisão rápida):** logo após escrever os testes e confirmar a falha esperada, audite asserções, bordas, mocks e fronteiras, aplicando ajustes antes de escrever o código de produção.
      - **Checkpoint Pós-Green/Refactor (auditoria completa):** após o código passar e refatorar, audite os testes frente ao código de produção real e às dependências, aplique os ajustes encontrados e reexecute a suíte.
+   - A cada sub-bloco coeso concluído (Green + Refactor + `test-review` verde), faça um **commit local atômico** seguindo `docs/coding-standards.md` (Conventional Commits com resumo/corpo em português; referenciar tasks como `task NNN`, nunca `#NNN`). **Nunca commite na fase Red nem código quebrado.**
    - Use o tipo de teste correto por camada conforme `docs/tdd-guidelines.md`:
      - Domínio, geometria, posicionamento, filtros e regras puras → **Unitário puro** (sem I/O, rede ou JavaFX).
      - Cliente HTTP OpenAI/OpenRouter e streaming SSE → **Integração HTTP local** (servidor mock local; nunca chamar a internet).
      - Repositórios SQLite e armazenamento/expiração de imagens → **Integração real** (SQLite `:memory:` / `@TempDir`).
      - DPAPI Windows → **Integração condicional** (`@EnabledOnOs(OS.WINDOWS)`).
 4. **Regressão Completa (Definition of Done):**
-   - Antes de declarar qualquer task concluída, execute a **suíte completa** (`./gradlew check`) garantindo que **todos os testes da task atual e de todas as tasks anteriores** passam sem falhas nem regressões.
-5. **Manutenção da Documentação e Progresso:**
-   - Ao concluir a task (após `.\gradlew.bat check` verde), marque a task como concluída (`[x]`) na seção *Progresso das Tasks* de `docs/roadmap.md`.
+   - Antes de declarar qualquer task concluída, execute a **suíte completa** (`.\gradlew.bat check`) garantindo que **todos os testes da task atual e de todas as tasks anteriores** passam sem falhas nem regressões.
+5. **Manutenção da Documentação, Progresso e Entrega da Branch:**
+   - Ao concluir a task (após `.\gradlew.bat check` verde), marque a task como concluída (`[x]`) na seção *Progresso das Tasks* de `docs/roadmap.md` e faça o commit final na branch (`docs(roadmap): marcar task NNN como concluída`).
    - Se uma decisão técnica ou requisito mudar durante a implementação, atualize primeiro a documentação correspondente em `docs/` e `docs/specs/`.
+   - **Nunca execute `git push`** nem merge automático na `main` sem ordem explícita do usuário — apenas avise que a branch da task está pronta para revisão/merge/push.
 
 ---
 
@@ -68,6 +71,11 @@ Siga esta ordem rigorosamente em toda task:
 - **Integridade SQLite:** habilitar `PRAGMA foreign_keys = ON;` e `PRAGMA journal_mode = WAL;` em toda conexão; `conversations.profile_id` usa `ON DELETE SET NULL`; queries sempre via `PreparedStatement`.
 - **Segurança & Resiliência:** API Keys por provedor criptografadas via **Windows DPAPI** (`SecretStore`, nunca em texto puro ou logs); instância única do app (*single-instance lock*); Markdown sem HTML bruto e links restritos a `http://`/`https://`; validação de *path traversal* nas imagens do histórico; normalização de imagens muito grandes.
 - **Escopo de modelo/provedor:** lista dinâmica de modelos para OpenAI e OpenRouter alimentando um seletor unificado pesquisável com suporte a ID customizado digitado no mesmo campo (modelo global memorizado por provedor).
+
+### Git, Branches e Commits
+- **1 branch por task:** toda task roda em `feat/task-NNN-<slug>` criada a partir da `main`.
+- **Commits locais automáticos nos marcos verdes:** siga Conventional Commits com tipo/escopo em inglês e resumo/corpo em português conforme `docs/coding-standards.md` (`docs(spec)` ao aprovar spec/plan → commits atômicos `feat`/`test`/`refactor` após Green + Refactor + `test-review` → `docs(roadmap)` ao finalizar; usar `task NNN`, nunca `#NNN`). **Proibido** commitar na fase Red ou com testes falhando.
+- **Nunca dar `git push` nem merge automático na `main`:** o push e o merge ficam sempre sob decisão explícita do usuário.
 
 ### UI, Estética e i18n
 - **Sem "cara de IA":** siga rigorosamente `docs/design-system.md` (Dark Mode sóbrio, confortável, voltado a devs; sem gradientes neon, glows exagerados ou ícones de brilho `✨`).
