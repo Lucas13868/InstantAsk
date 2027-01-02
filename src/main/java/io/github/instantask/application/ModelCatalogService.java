@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ModelCatalogService {
@@ -20,6 +21,8 @@ public final class ModelCatalogService {
     private final Map<ProviderId, AiProvider> providers;
     private final SecretStore secretStore;
     private final ConcurrentHashMap<ProviderId, List<AiModelInfo>> cache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<ProviderId, CompletableFuture<List<AiModelInfo>>> inFlight =
+            new ConcurrentHashMap<>();
 
     public ModelCatalogService(Map<ProviderId, AiProvider> providers, SecretStore secretStore) {
         Objects.requireNonNull(providers, "providers must not be null");
@@ -48,23 +51,28 @@ public final class ModelCatalogService {
 
     public CompletableFuture<List<AiModelInfo>> refreshModels(ProviderId providerId) {
         AiProvider provider = requireProvider(providerId);
-        String apiKey;
-        try {
-            apiKey = secretStore.getApiKey(providerId).orElse(null);
-        } catch (RuntimeException e) {
-            return CompletableFuture.failedFuture(e);
+        CompletableFuture<List<AiModelInfo>> existing = inFlight.get(providerId);
+        if (existing != null) {
+            return existing.copy();
         }
-        if (provider.requiresApiKeyForModelList() && (apiKey == null || apiKey.isBlank())) {
-            return CompletableFuture.failedFuture(new AiProviderException(
-                    ErrorCode.MISSING_API_KEY,
-                    0,
-                    "No API key configured for provider " + providerId.id()));
+        CompletableFuture<List<AiModelInfo>> shared = new CompletableFuture<>();
+        CompletableFuture<List<AiModelInfo>> raced = inFlight.putIfAbsent(providerId, shared);
+        if (raced != null) {
+            return raced.copy();
         }
-        return provider.listVisionModels(apiKey).thenApply(models -> {
-            List<AiModelInfo> immutable = List.copyOf(models);
-            cache.put(providerId, immutable);
-            return immutable;
+        startRefresh(provider, providerId).whenComplete((models, error) -> {
+            boolean stillCurrent = inFlight.remove(providerId, shared);
+            if (error != null) {
+                shared.completeExceptionally(unwrapCompletion(error));
+            } else {
+                List<AiModelInfo> immutable = List.copyOf(models);
+                if (stillCurrent) {
+                    cache.put(providerId, immutable);
+                }
+                shared.complete(immutable);
+            }
         });
+        return shared.copy();
     }
 
     public CompletableFuture<List<AiModelInfo>> fetchModelsWithApiKey(ProviderId providerId, String apiKeyOverride) {
@@ -80,10 +88,40 @@ public final class ModelCatalogService {
     public void invalidate(ProviderId providerId) {
         Objects.requireNonNull(providerId, "providerId must not be null");
         cache.remove(providerId);
+        inFlight.remove(providerId);
     }
 
     public void invalidateAll() {
         cache.clear();
+        inFlight.clear();
+    }
+
+    private CompletableFuture<List<AiModelInfo>> startRefresh(AiProvider provider, ProviderId providerId) {
+        String apiKey;
+        try {
+            apiKey = secretStore.getApiKey(providerId).orElse(null);
+        } catch (RuntimeException e) {
+            return CompletableFuture.failedFuture(e);
+        }
+        if (provider.requiresApiKeyForModelList() && (apiKey == null || apiKey.isBlank())) {
+            return CompletableFuture.failedFuture(new AiProviderException(
+                    ErrorCode.MISSING_API_KEY,
+                    0,
+                    "No API key configured for provider " + providerId.id()));
+        }
+        try {
+            return provider.listVisionModels(apiKey);
+        } catch (RuntimeException e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
+    private static Throwable unwrapCompletion(Throwable throwable) {
+        Throwable current = throwable;
+        while (current instanceof CompletionException && current.getCause() != null) {
+            current = current.getCause();
+        }
+        return current;
     }
 
     private AiProvider requireProvider(ProviderId providerId) {

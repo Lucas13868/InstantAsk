@@ -173,6 +173,77 @@ class ModelCatalogServiceTest {
     }
 
     @Test
+    void coalescesConcurrentInFlightRequestsProtectsCallersFromCancelAndRetriesAfterFailure() throws Exception {
+        InMemorySecretStore store = new InMemorySecretStore();
+        store.saveApiKey(ProviderId.OPENAI, "sk-coalesce-key");
+        StubAiProvider openAi = new StubAiProvider(ProviderId.OPENAI, true);
+        ModelCatalogService service = new ModelCatalogService(Map.of(ProviderId.OPENAI, openAi), store);
+
+        CompletableFuture<List<AiModelInfo>> pendingFirst = new CompletableFuture<>();
+        openAi.nextResult = pendingFirst;
+
+        CompletableFuture<List<AiModelInfo>> caller1 = service.getModels(ProviderId.OPENAI);
+        CompletableFuture<List<AiModelInfo>> caller2 = service.getModels(ProviderId.OPENAI);
+        CompletableFuture<List<AiModelInfo>> caller3 = service.refreshModels(ProviderId.OPENAI);
+
+        assertThat(openAi.callCount.get()).isEqualTo(1);
+
+        // Cancelling one caller's handle must not cancel the shared in-flight request for other callers
+        caller1.cancel(true);
+
+        AiModelInfo model = new AiModelInfo("gpt-4o", "gpt-4o", ProviderId.OPENAI, null);
+        pendingFirst.complete(List.of(model));
+
+        assertThat(caller2.get(2, TimeUnit.SECONDS)).containsExactly(model);
+        assertThat(caller3.get(2, TimeUnit.SECONDS)).containsExactly(model);
+        assertThat(service.getCachedModels(ProviderId.OPENAI)).contains(List.of(model));
+
+        // Failed in-flight request must be cleared so subsequent retry invokes provider again
+        CompletableFuture<List<AiModelInfo>> failingRefresh = new CompletableFuture<>();
+        openAi.nextResult = failingRefresh;
+
+        CompletableFuture<List<AiModelInfo>> failedCallerA = service.refreshModels(ProviderId.OPENAI);
+        CompletableFuture<List<AiModelInfo>> failedCallerB = service.refreshModels(ProviderId.OPENAI);
+        assertThat(openAi.callCount.get()).isEqualTo(2);
+
+        failingRefresh.completeExceptionally(new AiProviderException(ErrorCode.TIMEOUT, 0, "Timed out"));
+        assertThatThrownBy(() -> failedCallerA.get(2, TimeUnit.SECONDS))
+                .isInstanceOf(ExecutionException.class)
+                .cause()
+                .isInstanceOf(AiProviderException.class);
+        assertThatThrownBy(() -> failedCallerB.get(2, TimeUnit.SECONDS))
+                .isInstanceOf(ExecutionException.class)
+                .cause()
+                .isInstanceOf(AiProviderException.class);
+
+        AiModelInfo recoveredModel = new AiModelInfo("gpt-4.1", "gpt-4.1", ProviderId.OPENAI, null);
+        openAi.nextResult = CompletableFuture.completedFuture(List.of(recoveredModel));
+        assertThat(service.refreshModels(ProviderId.OPENAI).get(2, TimeUnit.SECONDS))
+                .containsExactly(recoveredModel);
+        assertThat(openAi.callCount.get()).isEqualTo(3);
+
+        // Invalidating while a refresh is in-flight prevents stale results from poisoning cache
+        CompletableFuture<List<AiModelInfo>> staleInFlight = new CompletableFuture<>();
+        openAi.nextResult = staleInFlight;
+        CompletableFuture<List<AiModelInfo>> oldCaller = service.refreshModels(ProviderId.OPENAI);
+        assertThat(openAi.callCount.get()).isEqualTo(4);
+
+        store.saveApiKey(ProviderId.OPENAI, "sk-new-key");
+        service.invalidate(ProviderId.OPENAI);
+
+        AiModelInfo freshModel = new AiModelInfo("gpt-5", "gpt-5", ProviderId.OPENAI, null);
+        openAi.nextResult = CompletableFuture.completedFuture(List.of(freshModel));
+        assertThat(service.getModels(ProviderId.OPENAI).get(2, TimeUnit.SECONDS)).containsExactly(freshModel);
+        assertThat(openAi.callCount.get()).isEqualTo(5);
+        assertThat(openAi.lastApiKey.get()).isEqualTo("sk-new-key");
+
+        // Now complete the stale request; cache must still hold freshModel
+        staleInFlight.complete(List.of(model));
+        assertThat(oldCaller.get(2, TimeUnit.SECONDS)).containsExactly(model);
+        assertThat(service.getCachedModels(ProviderId.OPENAI)).contains(List.of(freshModel));
+    }
+
+    @Test
     void integratesAcrossRealSqliteSecretStoreAndHttpProvidersBoundary() throws Exception {
         Clock fixedClock = Clock.fixed(Instant.parse("2026-06-01T12:00:00Z"), ZoneOffset.UTC);
         ObjectMapper objectMapper = new ObjectMapper();
