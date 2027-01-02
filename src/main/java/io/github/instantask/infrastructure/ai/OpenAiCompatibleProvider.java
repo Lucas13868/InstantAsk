@@ -33,6 +33,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -268,7 +269,8 @@ public final class OpenAiCompatibleProvider implements AiProvider {
 
         private final StreamListener listener;
         private final String apiKeyForSanitization;
-        private final Object eventLock = new Object();
+        // ReentrantLock avoids Java 21 virtual-thread carrier pinning if a listener blocks.
+        private final ReentrantLock eventLock = new ReentrantLock();
         private final AtomicBoolean cancelled = new AtomicBoolean(false);
         private final AtomicBoolean timedOut = new AtomicBoolean(false);
         private final AtomicBoolean terminated = new AtomicBoolean(false);
@@ -348,11 +350,14 @@ public final class OpenAiCompatibleProvider implements AiProvider {
 
         void onParserEvent(StreamEvent event) {
             if (event instanceof StreamEvent.Delta) {
-                synchronized (eventLock) {
+                eventLock.lock();
+                try {
                     if (terminated.get() || cancelled.get() || timedOut.get()) {
                         return;
                     }
                     listener.onEvent(event);
+                } finally {
+                    eventLock.unlock();
                 }
             } else {
                 emitTerminal(event);
@@ -360,7 +365,8 @@ public final class OpenAiCompatibleProvider implements AiProvider {
         }
 
         void emitTerminal(StreamEvent terminalEvent) {
-            synchronized (eventLock) {
+            eventLock.lock();
+            try {
                 if (!terminated.compareAndSet(false, true)) {
                     return;
                 }
@@ -370,6 +376,8 @@ public final class OpenAiCompatibleProvider implements AiProvider {
                 } finally {
                     completionFuture.complete(null);
                 }
+            } finally {
+                eventLock.unlock();
             }
         }
 
