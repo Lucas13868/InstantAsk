@@ -29,13 +29,17 @@ Consulte sempre os documentos abaixo antes de planejar ou implementar qualquer a
 
 Siga esta ordem rigorosamente em toda task:
 
-1. **Branch da Task, Leitura e Análise de Pontas Soltas (ANTES de criar `spec.md` e `plan.md`):**
+1. **Branch da Task, Alinhamento Arquitetural e Dúvidas (ANTES de criar `spec.md` e `plan.md`):**
    - Crie uma branch própria para a task a partir da `main` no formato `feat/task-NNN-<slug>` (se ainda não estiver nela), verificando antes que o repositório está limpo.
    - Leia os documentos relevantes em `docs/` e o estado atual do código/specs anteriores.
-   - Analise criticamente a task proposta para confirmar se todos os requisitos, contratos, casos de borda e comportamentos estão claros.
-   - **Se houver qualquer dúvida, ambiguidade ou ponta solta, faça perguntas objetivas ao usuário e aguarde a resposta antes de redigir `spec.md` e `plan.md`.** Não faça suposições silenciosas que possam gerar retrabalho.
+   - **Sem escrever código nem criar/editar qualquer documentação no projeto nesta etapa**, apresente primeiro na conversa uma proposta técnica para alinhamento contendo:
+     - **Estrutura proposta** para a task (componentes, pacotes, contratos/interfaces principais e fluxo de dados).
+     - **Comparação de opções** de design/abordagem quando houver alternativas relevantes.
+     - **Prós e contras das ferramentas, bibliotecas, APIs ou técnicas escolhidas** (justificando a escolha frente às alternativas).
+     - **Dúvidas, ambiguidades e pontas soltas** sobre requisitos, contratos, casos de borda ou comportamentos esperados (perguntas objetivas ao usuário, sem suposições silenciosas).
+   - **Aguarde a resposta e o alinhamento do usuário antes de redigir `spec.md` e `plan.md`.**
 2. **Especificação e Plano (`docs/specs/NNN-<slug>/`):**
-   - Crie `spec.md` (escopo, contratos, estados, edge cases, critérios de aceite) e `plan.md` (passos TDD e tipo de teste por requisito).
+   - Somente após o alinhamento da etapa 1, crie `spec.md` (escopo, contratos, estados, edge cases, critérios de aceite) e `plan.md` (passos TDD e tipo de teste por requisito).
    - Só inicie o código de produção após a especificação e o plano estarem claros/alinhados; uma vez aprovados, faça commit local (`docs(spec): adicionar spec e plan da task NNN ...`).
 3. **Implementação em TDD Rigoroso (com `test-review` integrado):**
    - Siga **Red → Green → Refactor** para cada comportamento da `spec.md`, ativando obrigatoriamente `docs/skills/test-review/SKILL.md` em dois checkpoints (foco profundo nos testes recém-criados/alterados + checagem de fronteiras/contratos com os testes existentes):

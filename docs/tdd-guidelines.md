@@ -8,7 +8,13 @@ Este documento define as regras obrigatórias de engenharia para o desenvolvimen
 
 Nenhuma linha de código de produção é escrita antes da especificação da task estar definida e revisada.
 
-Antes de criar `spec.md` e `plan.md`, o agente deve **analisar criticamente a task proposta** frente aos documentos em `docs/` e ao código existente para confirmar total entendimento. Caso identifique qualquer ponta solta, ambiguidade ou decisão em aberto, deve **fazer perguntas objetivas ao usuário e aguardar esclarecimento** antes de redigir a especificação — evitando suposições silenciosas.
+Antes de criar `spec.md` e `plan.md` — **sem escrever código nem criar/editar qualquer arquivo de documentação no projeto nessa etapa** — o agente deve analisar criticamente a task proposta frente aos documentos em `docs/` e ao código existente e apresentar na conversa:
+1. **Proposta de estrutura** da solução (componentes, contratos principais e organização nas camadas).
+2. **Comparação de opções** de abordagem/design aplicáveis à task.
+3. **Prós e contras das ferramentas, bibliotecas, APIs ou técnicas escolhidas**, justificando a recomendação.
+4. **Dúvidas, ambiguidades e pontas soltas** em aberto, com perguntas objetivas para o usuário (sem suposições silenciosas).
+
+Somente após o alinhamento e as respostas do usuário, o agente redige a especificação e o plano da task.
 
 Cada task do [roadmap.md](./roadmap.md) possui sua própria pasta em `docs/specs/NNN-<slug>/` contendo:
 1. **`spec.md`**:
