@@ -155,6 +155,41 @@ class AiParsersAndSecurityTest {
     }
 
     @Test
+    void httpErrorClassifierAvoidsFalsePositivesWhenModelNameContainsVisionOrMultimodal() {
+        HttpErrorClassifier classifier = new HttpErrorClassifier(objectMapper);
+
+        AiProviderException missingVisionModel = classifier.classify(
+                404,
+                "{\"error\":{\"message\":\"The model `gpt-4-vision-preview` does not exist\",\"code\":\"model_not_found\"}}",
+                null);
+        assertThat(missingVisionModel.errorCode()).isEqualTo(AiProviderException.ErrorCode.MODEL_NOT_FOUND);
+
+        AiProviderException badParamOnVisionModel = classifier.classify(
+                400,
+                "{\"error\":{\"message\":\"Invalid parameter for model gpt-4-vision-preview\"}}",
+                null);
+        assertThat(badParamOnVisionModel.errorCode()).isEqualTo(AiProviderException.ErrorCode.BAD_REQUEST);
+
+        AiProviderException contextOverflowOnMultimodalModel = classifier.classify(
+                400,
+                "{\"error\":{\"message\":\"Maximum context length exceeded for multimodal-pro\"}}",
+                null);
+        assertThat(contextOverflowOnMultimodalModel.errorCode()).isEqualTo(AiProviderException.ErrorCode.BAD_REQUEST);
+
+        AiProviderException explicitVisionRejection = classifier.classify(
+                400,
+                "{\"error\":{\"message\":\"This model does not support vision capabilities\"}}",
+                null);
+        assertThat(explicitVisionRejection.errorCode()).isEqualTo(AiProviderException.ErrorCode.UNSUPPORTED_VISION);
+
+        AiProviderException openRouterNoImageEndpoint404 = classifier.classify(
+                404,
+                "{\"error\":{\"message\":\"No endpoints found that support image input\"}}",
+                null);
+        assertThat(openRouterNoImageEndpoint404.errorCode()).isEqualTo(AiProviderException.ErrorCode.UNSUPPORTED_VISION);
+    }
+
+    @Test
     void openAiModelListParserFiltersVisionAliasesAndRejectsMalformedJson() {
         OpenAiModelListParser parser = new OpenAiModelListParser(objectMapper, new OpenAiVisionModelFilter());
 

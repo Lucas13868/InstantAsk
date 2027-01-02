@@ -76,10 +76,13 @@ public final class HttpErrorClassifier {
             return ErrorCode.RATE_LIMITED;
         }
         if (httpStatus == 400 || httpStatus == 404 || httpStatus == 422) {
+            if ("model_not_found".equalsIgnoreCase(details.code())) {
+                return ErrorCode.MODEL_NOT_FOUND;
+            }
             if (looksLikeUnsupportedVision(details)) {
                 return ErrorCode.UNSUPPORTED_VISION;
             }
-            if (httpStatus == 404 || "model_not_found".equalsIgnoreCase(details.code())) {
+            if (httpStatus == 404) {
                 return ErrorCode.MODEL_NOT_FOUND;
             }
             return ErrorCode.BAD_REQUEST;
@@ -91,10 +94,13 @@ public final class HttpErrorClassifier {
     }
 
     private static ErrorCode inferFromDetails(ErrorDetails details) {
+        String combined = (details.code() + " " + details.type() + " " + details.message()).toLowerCase(Locale.ROOT);
+        if (combined.contains("model_not_found")) {
+            return ErrorCode.MODEL_NOT_FOUND;
+        }
         if (looksLikeUnsupportedVision(details)) {
             return ErrorCode.UNSUPPORTED_VISION;
         }
-        String combined = (details.code() + " " + details.type() + " " + details.message()).toLowerCase(Locale.ROOT);
         if (combined.contains("rate_limit") || combined.contains("rate limit") || combined.contains("too many requests")) {
             return ErrorCode.RATE_LIMITED;
         }
@@ -104,24 +110,33 @@ public final class HttpErrorClassifier {
         if (combined.contains("insufficient") && combined.contains("credit")) {
             return ErrorCode.PAYMENT_REQUIRED;
         }
-        if (combined.contains("model_not_found")) {
-            return ErrorCode.MODEL_NOT_FOUND;
-        }
         return ErrorCode.INVALID_RESPONSE;
     }
 
     private static boolean looksLikeUnsupportedVision(ErrorDetails details) {
         String combined = (details.code() + " " + details.type() + " " + details.message()
                 + " " + details.metadataRaw()).toLowerCase(Locale.ROOT);
-        return combined.contains("image_url")
+        if (combined.contains("image_url")
                 || combined.contains("image input")
-                || combined.contains("support image")
+                || combined.contains("support image")) {
+            return true;
+        }
+        boolean mentionsVisualModality = combined.contains("image")
                 || combined.contains("vision")
-                || combined.contains("multimodal")
-                || (combined.contains("image") && (combined.contains("not support")
-                        || combined.contains("unsupported")
-                        || combined.contains("does not accept")
-                        || combined.contains("cannot read")));
+                || combined.contains("multimodal");
+        return mentionsVisualModality && hasIncompatibilityPhrase(combined);
+    }
+
+    private static boolean hasIncompatibilityPhrase(String lowerText) {
+        return lowerText.contains("not support")
+                || lowerText.contains("unsupported")
+                || lowerText.contains("does not accept")
+                || lowerText.contains("cannot read")
+                || lowerText.contains("not enabled")
+                || lowerText.contains("not available")
+                || lowerText.contains("only supported")
+                || lowerText.contains("not allowed")
+                || lowerText.contains("no endpoints");
     }
 
     private record ErrorDetails(String message, String code, String type, String metadataRaw) {
