@@ -299,6 +299,7 @@ class OpenAiCompatibleProviderIntegrationTest {
                         true,
                         Duration.ofSeconds(2),
                         Duration.ofSeconds(2),
+                        Duration.ofSeconds(2),
                         Duration.ofSeconds(2)),
                 httpClient,
                 objectMapper,
@@ -560,6 +561,63 @@ class OpenAiCompatibleProviderIntegrationTest {
         assertThat(server.requests().get(1).firstHeader("Authorization")).isEqualTo("Bearer sk-or-v1-abc");
     }
 
+    @Test
+    void appliesCatalogTimeoutIndependentlyFromChatResponseHeaderTimeout() throws Exception {
+        server.on("/split/models", exchange -> {
+            try {
+                Thread.sleep(350);
+                LocalAiMockServer.sendJson(exchange, 200, "{\"data\":[]}");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        server.on("/split/chat/completions", exchange -> {
+            try {
+                Thread.sleep(350);
+                exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+                exchange.sendResponseHeaders(200, 0);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write("data: {\"choices\":[{\"delta\":{\"content\":\"Slow header OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        OpenAiCompatibleProvider provider = new OpenAiCompatibleProvider(
+                new ProviderEndpointConfig(
+                        ProviderId.OPENAI,
+                        server.baseUri("/split"),
+                        Map.of(),
+                        true,
+                        Duration.ofSeconds(3),
+                        Duration.ofMillis(150),
+                        Duration.ofSeconds(2),
+                        Duration.ofSeconds(2)),
+                httpClient,
+                objectMapper,
+                new OpenAiModelListParser(objectMapper, new OpenAiVisionModelFilter()),
+                streamExecutor,
+                timeoutScheduler);
+
+        assertThatThrownBy(() -> provider.listVisionModels("sk-test").get(3, TimeUnit.SECONDS))
+                .isInstanceOf(ExecutionException.class)
+                .cause()
+                .isInstanceOf(AiProviderException.class)
+                .extracting(e -> ((AiProviderException) e).errorCode())
+                .isEqualTo(ErrorCode.TIMEOUT);
+
+        List<StreamEvent> events = new CopyOnWriteArrayList<>();
+        provider.streamChat(
+                new ChatRequest("sk-test", "gpt-4o", "", List.of(ChatMessage.user("Hi"))),
+                events::add).completionFuture().get(3, TimeUnit.SECONDS);
+
+        assertThat(events).containsExactly(
+                new StreamEvent.Delta("Slow header OK"),
+                new StreamEvent.Completed("stop"));
+    }
+
     private OpenAiCompatibleProvider createOpenAiProvider(Duration requestTimeout, Duration idleTimeout) {
         return createOpenAiProviderAt("/v1", requestTimeout, idleTimeout);
     }
@@ -572,6 +630,7 @@ class OpenAiCompatibleProviderIntegrationTest {
                 Map.of(),
                 true,
                 Duration.ofSeconds(3),
+                requestTimeout,
                 requestTimeout,
                 idleTimeout);
         return new OpenAiCompatibleProvider(
@@ -592,6 +651,7 @@ class OpenAiCompatibleProviderIntegrationTest {
                         "X-Title", ProviderEndpointConfig.DEFAULT_OPENROUTER_TITLE),
                 false,
                 Duration.ofSeconds(3),
+                requestTimeout,
                 requestTimeout,
                 idleTimeout);
         return new OpenAiCompatibleProvider(

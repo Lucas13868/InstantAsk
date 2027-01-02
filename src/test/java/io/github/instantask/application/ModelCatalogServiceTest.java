@@ -230,7 +230,8 @@ class ModelCatalogServiceTest {
                 AiProvider openAi = new OpenAiCompatibleProvider(
                         new ProviderEndpointConfig(
                                 ProviderId.OPENAI, server.baseUri("/v1"), Map.of(), true,
-                                Duration.ofSeconds(3), Duration.ofSeconds(5), Duration.ofSeconds(5)),
+                                Duration.ofSeconds(3), Duration.ofSeconds(5), Duration.ofSeconds(5),
+                                Duration.ofSeconds(5)),
                         httpClient,
                         objectMapper,
                         new OpenAiModelListParser(objectMapper, new OpenAiVisionModelFilter()),
@@ -245,6 +246,7 @@ class ModelCatalogServiceTest {
                                         "X-Title", ProviderEndpointConfig.DEFAULT_OPENROUTER_TITLE),
                                 false,
                                 Duration.ofSeconds(3),
+                                Duration.ofSeconds(5),
                                 Duration.ofSeconds(5),
                                 Duration.ofSeconds(5)),
                         httpClient,

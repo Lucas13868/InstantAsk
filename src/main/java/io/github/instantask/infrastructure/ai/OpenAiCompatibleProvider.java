@@ -88,7 +88,7 @@ public final class OpenAiCompatibleProvider implements AiProvider {
 
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(config.resolvePath("models"))
-                .timeout(config.requestTimeout())
+                .timeout(config.catalogTimeout())
                 .header("Accept", "application/json")
                 .GET();
         applyDefaultHeaders(builder);
@@ -117,7 +117,7 @@ public final class OpenAiCompatibleProvider implements AiProvider {
         String payloadJson = serializeChatRequest(request);
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(config.resolvePath("chat/completions"))
-                .timeout(config.requestTimeout())
+                .timeout(config.chatResponseHeaderTimeout())
                 .header("Authorization", "Bearer " + request.apiKey())
                 .header("Content-Type", "application/json")
                 .header("Accept", "text/event-stream")

@@ -27,6 +27,9 @@ class AiParsersAndSecurityTest {
         assertThat(openAi.providerId()).isEqualTo(ProviderId.OPENAI);
         assertThat(openAi.baseUri()).isEqualTo(URI.create("https://api.openai.com/v1"));
         assertThat(openAi.requiresApiKeyForModelList()).isTrue();
+        assertThat(openAi.catalogTimeout()).isEqualTo(Duration.ofSeconds(20));
+        assertThat(openAi.chatResponseHeaderTimeout()).isEqualTo(Duration.ofSeconds(30));
+        assertThat(openAi.streamIdleTimeout()).isEqualTo(Duration.ofSeconds(60));
         assertThat(openAi.resolvePath("chat/completions"))
                 .isEqualTo(URI.create("https://api.openai.com/v1/chat/completions"));
         assertThat(openAi.resolvePath("models"))
@@ -47,7 +50,8 @@ class AiParsersAndSecurityTest {
                 true,
                 Duration.ofSeconds(5),
                 Duration.ofSeconds(5),
-                Duration.ofSeconds(5));
+                Duration.ofSeconds(10),
+                Duration.ofSeconds(15));
         assertThat(loopback.resolvePath("models"))
                 .isEqualTo(URI.create("http://127.0.0.1:8080/v1/models"));
 
@@ -58,7 +62,8 @@ class AiParsersAndSecurityTest {
                 true,
                 Duration.ofSeconds(5),
                 Duration.ofSeconds(5),
-                Duration.ofSeconds(5)))
+                Duration.ofSeconds(10),
+                Duration.ofSeconds(15)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("HTTPS");
     }
@@ -73,7 +78,8 @@ class AiParsersAndSecurityTest {
                 false,
                 Duration.ofSeconds(2),
                 Duration.ofSeconds(2),
-                Duration.ofSeconds(2));
+                Duration.ofSeconds(3),
+                Duration.ofSeconds(4));
         assertThat(config.baseUri().toString()).isEqualTo(uri);
     }
 

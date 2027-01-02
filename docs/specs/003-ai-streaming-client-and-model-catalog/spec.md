@@ -152,7 +152,7 @@ Regra determinística para `GET /api/v1/models` do OpenRouter:
 - **Configurações padrão:**
   - OpenAI: `baseUri = https://api.openai.com/v1`, `requiresApiKeyForModelList = true`, headers extras vazios.
   - OpenRouter: `baseUri = https://openrouter.ai/api/v1`, `requiresApiKeyForModelList = false`, headers extras `HTTP-Referer: https://github.com/Lucas13868/InstantAsk` e `X-Title: InstantAsk`.
-  - Timeouts padrão: `connectTimeout = 15s`, `requestTimeout = 20s`, `streamIdleTimeout = 45s` (todos configuráveis por construtor para testes determinísticos rápidos).
+  - Timeouts padrão: `connectTimeout = 15s`, `catalogTimeout = 20s`, `chatResponseHeaderTimeout = 30s`, `streamIdleTimeout = 60s` (todos configuráveis por construtor para testes determinísticos rápidos).
 - **Payload `POST <baseUri>/chat/completions`:**
   - Envia `model`, `stream: true` e `messages`.
   - **Não** envia `temperature`, `max_tokens` nem `top_p` (PRD RF02).

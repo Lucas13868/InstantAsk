@@ -14,7 +14,8 @@ public record ProviderEndpointConfig(
         Map<String, String> defaultHeaders,
         boolean requiresApiKeyForModelList,
         Duration connectTimeout,
-        Duration requestTimeout,
+        Duration catalogTimeout,
+        Duration chatResponseHeaderTimeout,
         Duration streamIdleTimeout
 ) {
     public static final URI OPENAI_BASE_URI = URI.create("https://api.openai.com/v1");
@@ -23,8 +24,9 @@ public record ProviderEndpointConfig(
     public static final String DEFAULT_OPENROUTER_TITLE = "InstantAsk";
 
     public static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(15);
-    public static final Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(20);
-    public static final Duration DEFAULT_STREAM_IDLE_TIMEOUT = Duration.ofSeconds(45);
+    public static final Duration DEFAULT_CATALOG_TIMEOUT = Duration.ofSeconds(20);
+    public static final Duration DEFAULT_CHAT_RESPONSE_HEADER_TIMEOUT = Duration.ofSeconds(30);
+    public static final Duration DEFAULT_STREAM_IDLE_TIMEOUT = Duration.ofSeconds(60);
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "[::1]");
 
@@ -37,7 +39,8 @@ public record ProviderEndpointConfig(
         defaultHeaders = Map.copyOf(defaultHeaders);
 
         validatePositiveDuration(connectTimeout, "connectTimeout");
-        validatePositiveDuration(requestTimeout, "requestTimeout");
+        validatePositiveDuration(catalogTimeout, "catalogTimeout");
+        validatePositiveDuration(chatResponseHeaderTimeout, "chatResponseHeaderTimeout");
         validatePositiveDuration(streamIdleTimeout, "streamIdleTimeout");
     }
 
@@ -48,7 +51,8 @@ public record ProviderEndpointConfig(
                 Map.of(),
                 true,
                 DEFAULT_CONNECT_TIMEOUT,
-                DEFAULT_REQUEST_TIMEOUT,
+                DEFAULT_CATALOG_TIMEOUT,
+                DEFAULT_CHAT_RESPONSE_HEADER_TIMEOUT,
                 DEFAULT_STREAM_IDLE_TIMEOUT);
     }
 
@@ -61,7 +65,8 @@ public record ProviderEndpointConfig(
                         "X-Title", DEFAULT_OPENROUTER_TITLE),
                 false,
                 DEFAULT_CONNECT_TIMEOUT,
-                DEFAULT_REQUEST_TIMEOUT,
+                DEFAULT_CATALOG_TIMEOUT,
+                DEFAULT_CHAT_RESPONSE_HEADER_TIMEOUT,
                 DEFAULT_STREAM_IDLE_TIMEOUT);
     }
 
